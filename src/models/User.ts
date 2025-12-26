@@ -1,7 +1,18 @@
 import {
-  Table, Column, Model, DataType, PrimaryKey, Default, Unique, CreatedAt, UpdatedAt, Index
+  Table,
+  Column,
+  Model,
+  DataType,
+  PrimaryKey,
+  Default,
+  Unique,
+  CreatedAt,
+  UpdatedAt,
+  Index,
+  HasOne,            // ✅ ADD THIS
 } from 'sequelize-typescript';
 import { v4 as uuidv4 } from 'uuid';
+import { ContractorProfile } from './ContractorProfile'; // ✅ ADD THIS
 
 @Table({ tableName: 'users' })
 export class User extends Model<User> {
@@ -24,7 +35,11 @@ export class User extends Model<User> {
   passwordHash!: string;
 
   @Index
-  @Column({ type: DataType.ENUM('client', 'contractor', 'admin'), defaultValue: 'client', allowNull: false })
+  @Column({
+    type: DataType.ENUM('client', 'contractor', 'admin'),
+    defaultValue: 'client',
+    allowNull: false,
+  })
   role!: 'client' | 'contractor' | 'admin';
 
   @Column({ type: DataType.BOOLEAN, defaultValue: false })
@@ -32,6 +47,10 @@ export class User extends Model<User> {
 
   @Column({ type: DataType.FLOAT, defaultValue: 0, validate: { min: 0, max: 5 } })
   rating!: number;
+
+  // ✅ THIS LINE FIXES THE ERROR
+  @HasOne(() => ContractorProfile)
+  contractorProfile!: ContractorProfile;
 
   @CreatedAt
   createdAt!: Date;

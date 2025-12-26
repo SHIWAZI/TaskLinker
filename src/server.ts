@@ -14,7 +14,10 @@ async function start() {
 
     const io = new SocketIOServer(httpServer, {
       cors: {
-        origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+        origin:[
+  'http://localhost:5173',
+  process.env.FRONTEND_URL
+].filter(Boolean),
         methods: ['GET', 'POST'],
         credentials: true
       }
@@ -39,7 +42,7 @@ async function start() {
       } catch (err) {
         next(new Error('Authentication failed'));
       }
-    });
+    });     
 
     io.on('connection', (socket) => {
       console.log(`[Socket] Connected: ${socket.id} (user: ${socket.data.userId})`);

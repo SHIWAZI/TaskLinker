@@ -15,6 +15,7 @@ const validatePassword = (password: string) => password.length >= 8;
 router.post('/register', async (req, res) => {
   try {
     const { role = 'client', name, email, phone, password } = req.body;
+    console.log(req.body,"ooo");
 
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'name, email, and password are required' });
@@ -47,24 +48,46 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { identifier, password } = req.body;
+     
+    console.log(req.body,"loginbody");
     if (!identifier || !password) {
-      return res.status(400).json({ error: 'identifier and password required' });
+      return res.status(400).json({
+        error: 'identifier and password required'
+      });
     }
 
-    const user = await User.findOne({ where: { email: identifier } });
+    const user = await User.findOne({
+      where: { email: identifier }
+    });
+
     if (!user || !user.passwordHash) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
     const ok = await bcrypt.compare(password, user.passwordHash);
-    if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
+    if (!ok) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
 
-    const token = signJwt({ userId: user.id, role: user.role });
-    return res.json({ accessToken: token, expiresIn: Number(process.env.JWT_EXPIRES_IN || 3600) });
+    const token = signJwt({
+      userId: user.id,
+      role: user.role
+    });
+
+    return res.json({
+      accessToken: token,
+      expiresIn: Number(process.env.JWT_EXPIRES_IN || 3600),
+      user: {
+        id: user.id,
+        role: user.role,
+        email: user.email
+      }
+    });
   } catch (err) {
     console.error('Login error:', err);
     return res.status(500).json({ error: 'Server error' });
   }
 });
+
 
 export default router;

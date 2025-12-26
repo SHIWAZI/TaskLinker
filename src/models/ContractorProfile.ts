@@ -1,21 +1,30 @@
 import {
-  Table, Column, Model, DataType, PrimaryKey, ForeignKey, BelongsTo, CreatedAt, UpdatedAt, Index
+  Table,
+  Column,
+  Model,
+  DataType,
+  PrimaryKey,
+  ForeignKey,
+  BelongsTo,
+  CreatedAt,
+  UpdatedAt,
+  Index,
 } from 'sequelize-typescript';
-import { User } from './User';
 import { v4 as uuidv4 } from 'uuid';
-
+import { User } from './User';
 export interface Service {
   id: string;
   name: string;
+  url: string;
+  userType: string;
   description?: string;
-  price: number;
   estimatedTime?: number;
 }
 
 export interface Coverage {
   type: 'radius' | 'polygon';
-  radius?: number; // in km
-  coordinates?: number[][];
+  radius?: number; // km
+  coordinates?: [number, number][];
 }
 
 @Table({ tableName: 'contractor_profiles' })
@@ -32,14 +41,35 @@ export class ContractorProfile extends Model<ContractorProfile> {
   @BelongsTo(() => User)
   user!: User;
 
+  @Column(DataType.STRING)
+  title?: string;
+  @Column(DataType.STRING)
+  url?: string;
+  @Column(DataType.STRING)
+  userType?: string;
+  @Column(DataType.TEXT)
+  bio?: string;
+
   @Column({ type: DataType.JSONB, defaultValue: [] })
   services!: Service[];
 
-  @Column({ type: DataType.JSONB })
+  @Column(DataType.JSONB)
   coverage?: Coverage;
 
-  @Column({ type: DataType.ENUM('available', 'busy', 'offline'), defaultValue: 'offline' })
+  @Column({
+    type: DataType.ENUM('available', 'busy', 'offline'),
+    defaultValue: 'offline',
+  })
   availability!: 'available' | 'busy' | 'offline';
+
+  @Column({ type: DataType.FLOAT, defaultValue: 0 })
+  rating!: number;
+
+  @Column({ type: DataType.INTEGER, defaultValue: 0 })
+  completedTasks!: number;
+
+  @Column({ type: DataType.INTEGER, defaultValue: 0 })
+  portfolioCount!: number;
 
   @CreatedAt
   createdAt!: Date;

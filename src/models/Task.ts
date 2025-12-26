@@ -1,74 +1,94 @@
 import {
-  Table, Column, Model, DataType, PrimaryKey, ForeignKey, BelongsTo, CreatedAt, UpdatedAt, Index
+  Table,
+  Column,
+  Model,
+  DataType,
+  PrimaryKey,
+  Default,
+  ForeignKey,
+  BelongsTo,
+  CreatedAt,
+  UpdatedAt,
+  HasMany,
 } from 'sequelize-typescript';
 import { v4 as uuidv4 } from 'uuid';
 import { User } from './User';
+import { Bid } from './Bid';
+import { Message } from './Message';
 
-export interface Location {
-  lat: number;
-  lng: number;
-  address: string;
-}
-
-export interface Escrow {
-  amount: number;
-  status: 'pending' | 'held' | 'released' | 'refunded';
-  releaseDate?: Date;
-}
+export type TaskStatus =
+  | 'OPEN'
+  | 'ASSIGNED'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'CANCELLED';
 
 @Table({ tableName: 'tasks' })
 export class Task extends Model<Task> {
   @PrimaryKey
-  @Column({ type: DataType.UUID, defaultValue: () => uuidv4() })
+  @Default(uuidv4)
+  @Column(DataType.UUID)
   id!: string;
 
+  /* ---------------- Owner ---------------- */
   @ForeignKey(() => User)
-  @Index
   @Column({ type: DataType.UUID, allowNull: false })
   clientId!: string;
 
   @BelongsTo(() => User, 'clientId')
   client!: User;
 
-  @Column({ type: DataType.STRING, allowNull: false })
-  service!: string;
+  /* ---------------- Assignment ---------------- */
+  @ForeignKey(() => User)
+  @Column(DataType.UUID)
+  assignedContractorId?: string;
 
+  @BelongsTo(() => User, 'assignedContractorId')
+  assignedContractor?: User;
+
+  /* ---------------- Core Fields ---------------- */
   @Column({ type: DataType.STRING, allowNull: false })
   title!: string;
 
   @Column({ type: DataType.TEXT, allowNull: false })
   description!: string;
 
-  @Column({ type: DataType.JSONB, allowNull: false })
-  location!: Location;
+  @Column(DataType.STRING)
+  service!: string;
 
-  @Column({ type: DataType.FLOAT, allowNull: true, validate: { min: 0 } })
-  budgetMin?: number;
+  @Column(DataType.JSONB)
+  location!: {
+    lat: number;
+    lng: number;
+    address: string;
+  };
 
-  @Column({ type: DataType.FLOAT, allowNull: true, validate: { min: 0 } })
-  budgetMax?: number;
+  @Column(DataType.INTEGER)
+  budgetMin!: number;
 
-  @Index
-  @Column({ type: DataType.ENUM('OPEN', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'), defaultValue: 'OPEN' })
-  status!: 'OPEN' | 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+  @Column(DataType.INTEGER)
+  budgetMax!: number;
 
-  @ForeignKey(() => User)
-  @Index
-  @Column({ type: DataType.UUID, allowNull: true })
-  assignedContractorId?: string;
+  @Column({
+    type: DataType.ENUM(
+      'OPEN',
+      'ASSIGNED',
+      'IN_PROGRESS',
+      'COMPLETED',
+      'CANCELLED'
+    ),
+    defaultValue: 'OPEN',
+  })
+  status!: TaskStatus;
 
-  @BelongsTo(() => User, 'assignedContractorId')
-  assignedContractor?: User;
+  /* ---------------- Relations ---------------- */
+  @HasMany(() => Bid)
+  bids!: Bid[];
 
-  @Column({ type: DataType.JSONB, allowNull: true })
-  escrow?: Escrow;
+  @HasMany(() => Message)
+  messages!: Message[];
 
-  @Column({ type: DataType.DATE, allowNull: true })
-  completedAt?: Date;
-
-  @Column({ type: DataType.DATE, allowNull: true })
-  cancelledAt?: Date;
-
+  /* ---------------- Meta ---------------- */
   @CreatedAt
   createdAt!: Date;
 
